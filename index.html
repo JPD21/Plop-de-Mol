@@ -310,7 +310,6 @@
     @keyframes rewardPoopFall { 0% { top: 44px; opacity: 1; transform: translateX(-50%) rotate(-12deg) scale(0.75); } 82% { top: 96px; opacity: 1; transform: translateX(-50%) rotate(4deg) scale(1.08, 0.88); } 100% { top: 94px; opacity: 1; transform: translateX(-50%) rotate(3deg) scale(1); } }
     .reward-plop-txt { position: absolute; top: 16px; right: 16px; transform: scale(0); font-weight: 900; font-size: 19px; color: #b84435; text-shadow: 0 2px 0 #fffcf4; z-index: 5; animation: rewardPlopPop 0.4s ease-out 1.12s forwards; }
     @keyframes rewardPlopPop { 0% { transform: scale(0) rotate(-8deg); opacity: 0; } 70% { transform: scale(1.2) rotate(5deg); opacity: 1; } 100% { transform: scale(1) rotate(3deg); opacity: 1; } }
-    .reward-dog-wrap { position: absolute; left: 50%; bottom: 6px; width: 112px; height: 85px; transform: translateX(-50%); z-index: 3; }
 
     .color-screen { gap: 6px; }
     .color-mode-bar { flex-shrink: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
@@ -325,9 +324,6 @@
     .color-swatch { width: clamp(46px, 11.8vw, 56px); height: clamp(46px, 11.8vw, 56px); border-radius: 50%; border: 3px solid var(--ink); cursor: pointer; box-shadow: 0 3px 0 rgba(74, 55, 40, 0.25); transition: transform 0.1s ease; }
     .color-swatch.active { transform: scale(1.14); box-shadow: 0 0 0 3px var(--paper-card), 0 0 0 6px var(--ink); }
 
-    /* ============================================================
-       2G. ZEVENDE SPEL: MOL YN 'E TÚN (MET TUIN1.JPG T/M TUIN5.JPG)
-       ============================================================ */
     .seek-screen { gap: 6px; }
     .seek-info-bar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--paper-card); border: 2px solid var(--ink); border-radius: 14px; font-size: 13.5px; font-weight: 800; }
     .seek-targets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -1546,7 +1542,7 @@
         });
       }
 
-      /* SPEL 4: GERS OF POEP? */
+      /* SPEL 4: GERS OF POEP? (MET AUTOMATISCHE SCHALING) */
       const memoryGridEl = document.getElementById('memoryGrid');
       const memState = { cards: [], flipped: [], matchedPairs: 0, totalPairs: 4, moves: 0, locked: false };
       function getMemBest(c) { const v = state.memBestMoves[String(c)]; return typeof v === 'number' && v > 0 ? v : null; }
@@ -1561,6 +1557,56 @@
         }
         document.getElementById('memOptRecordLabel').textContent = t('record') + ': ' + (getMemBest(state.memCardCount) || '-');
       }
+      function layoutMemoryGrid() {
+        const count = memState.cards.length;
+        if (!count || !memoryGridEl || memoryScreen.classList.contains('hidden')) return;
+        const stage = memoryGridEl.parentElement;
+        if (!stage) return;
+        const sw = Math.max(220, stage.clientWidth - 4);
+        const sh = Math.max(220, stage.clientHeight - 8);
+        const gap = count <= 8 ? 12 : count <= 12 ? 9 : 7;
+
+        let cols = 2;
+        if (count === 6) cols = sw > sh ? 3 : 2;
+        else if (count === 8) cols = sw > sh ? 4 : 2;
+        else if (count === 10) cols = sw > sh ? 5 : 2;
+        else if (count === 12) cols = sw > sh ? 4 : 3;
+        else if (count === 14) cols = sw > sh ? 5 : 3;
+        else if (count === 16) cols = 4;
+        else if (count === 18) cols = sw > sh ? 6 : 3;
+        else if (count === 20) cols = sw > sh ? 5 : 4;
+
+        const rows = Math.ceil(count / cols);
+        const cellW = Math.floor((sw - gap * (cols - 1)) / cols);
+        const cellH = Math.floor((sh - gap * (rows - 1)) / rows);
+        const size = Math.max(46, Math.min(cellW, cellH, count <= 6 ? 168 : count <= 8 ? 142 : 122));
+
+        memoryGridEl.style.gap = gap + 'px';
+        memoryGridEl.style.gridTemplateColumns = 'repeat(' + cols + ', ' + size + 'px)';
+        memoryGridEl.style.gridTemplateRows = 'repeat(' + rows + ', ' + size + 'px)';
+
+        const iconPx = Math.max(22, Math.round(size * 0.44));
+        const imgPx = Math.max(26, Math.round(size * 0.52));
+        const fontPx = Math.max(9, Math.min(13, Math.round(size * 0.12)));
+
+        memoryGridEl.querySelectorAll('.mem-card').forEach(cardEl => {
+          cardEl.style.maxHeight = size + 'px';
+          const emoji = cardEl.querySelector('.mem-emoji');
+          if (emoji) emoji.style.fontSize = iconPx + 'px';
+          const back = cardEl.querySelector('.mem-back-icon');
+          if (back) back.style.fontSize = Math.round(iconPx * 0.88) + 'px';
+          const img = cardEl.querySelector('img');
+          if (img) {
+            img.style.width = imgPx + 'px';
+            img.style.height = imgPx + 'px';
+          }
+          const small = cardEl.querySelector('small');
+          if (small) small.style.fontSize = fontPx + 'px';
+        });
+      }
+      window.addEventListener('resize', () => {
+        if (!memoryScreen.classList.contains('hidden')) layoutMemoryGrid();
+      });
       function startMemoryGame() {
         ensureAudio(); stopAllTimers(); stopPlatformGame(); lastGamePlayed = 'memory'; hideAllScreens();
         const cc = Math.min(20, Math.max(6, state.memCardCount || 8)), pairs = cc / 2;
@@ -1572,11 +1618,12 @@
         memState.cards = pool.concat(pool).map((it, i) => ({ ...it, key: i, matched: false })).sort(() => Math.random() - 0.5);
         memoryGridEl.innerHTML = '';
         memState.cards.forEach((card, idx) => {
-          const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'mem-card'; btn.innerHTML = '<span class="mem-back-icon" style="font-size:28px;">⛰️</span><small>Tik!</small>';
+          const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'mem-card'; btn.innerHTML = '<span class="mem-back-icon">⛰️</span><small>Tik!</small>';
           btn.addEventListener('click', () => {
             if (memState.locked || card.matched || memState.flipped.some(f => f.idx === idx)) return;
             btn.classList.add('revealed');
-            btn.innerHTML = card.img ? '<img src="' + card.img + '" style="width:46px;height:46px;" /><small>' + card.label + '</small>' : '<span class="mem-emoji" style="font-size:32px;">' + card.emoji + '</span><small>' + card.label + '</small>';
+            btn.innerHTML = card.img ? '<img src="' + card.img + '" alt="' + card.label + '" /><small>' + card.label + '</small>' : '<span class="mem-emoji">' + card.emoji + '</span><small>' + card.label + '</small>';
+            layoutMemoryGrid();
             playPopUp(); memState.flipped.push({ idx, btn, card });
             if (memState.flipped.length < 2) return;
             memState.locked = true; memState.moves++; document.getElementById('memMovesDisplay').textContent = String(memState.moves);
@@ -1590,12 +1637,12 @@
                 if (isNew) { state.memBestMoves[k] = memState.moves; safeSet(KEY_MEM_BEST, JSON.stringify(state.memBestMoves)); }
                 setTimeout(() => showRoundEndModal(memState.moves, t('record') + ': ' + state.memBestMoves[k], isNew), 400);
               }
-            } else { setTimeout(() => { [a, b].forEach(x => { x.btn.classList.remove('revealed'); x.btn.innerHTML = '<span class="mem-back-icon" style="font-size:28px;">⛰️</span><small>Tik!</small>'; }); memState.flipped = []; memState.locked = false; }, 700); }
+            } else { setTimeout(() => { [a, b].forEach(x => { x.btn.classList.remove('revealed'); x.btn.innerHTML = '<span class="mem-back-icon">⛰️</span><small>Tik!</small>'; }); layoutMemoryGrid(); memState.flipped = []; memState.locked = false; }, 700); }
           });
           memoryGridEl.appendChild(btn);
         });
         memoryScreen.classList.remove('hidden');
-        memoryGridEl.style.gridTemplateColumns = 'repeat(' + (cc <= 16 ? 4 : 5) + ', minmax(0, 1fr))';
+        layoutMemoryGrid();
       }
 
       /* SPEL 5: MOL YN'T TSJUSTER */
@@ -1765,89 +1812,49 @@
       document.getElementById('colorResetBtn').addEventListener('click', () => { colorState.history = []; renderColorPage(); });
       function startColorGame() { ensureAudio(); stopAllTimers(); stopPlatformGame(); lastGamePlayed = 'color'; hideAllScreens(); colorScreen.classList.remove('hidden'); buildColorPagesRow(); buildColorPalette(); renderColorPage(); }
 
-      /* ============================================================
-         SPEL 7: MOL YN 'E TÚN (MET TUIN1.JPG T/M TUIN5.JPG)
-         ============================================================ */
+      /* SPEL 7: MOL YN 'E TÚN (MET TUIN1.JPG T/M TUIN5.JPG) */
       const seekSvg = document.getElementById('seekSvg');
       const seekFeedbackEl = document.getElementById('seekFeedback');
       const SEEK_IMAGES = ['./tuin1.jpg', './tuin2.jpg', './tuin3.jpg', './tuin4.jpg', './tuin5.jpg'];
       const seekState = {
-        level: 1,
-        timeLeft: 45,
-        lives: 3,
-        timer: null,
-        targets: [],
-        found: new Set(),
+        level: 1, timeLeft: 45, lives: 3, timer: null, targets: [], found: new Set(),
         spots: [
           { x: 78, y: 120 }, { x: 210, y: 105 }, { x: 355, y: 118 }, { x: 515, y: 110 },
           { x: 92, y: 235 }, { x: 250, y: 225 }, { x: 395, y: 245 }, { x: 525, y: 235 },
           { x: 68, y: 365 }, { x: 195, y: 378 }, { x: 335, y: 355 }, { x: 485, y: 372 }
         ]
       };
-
       function stopSeekTimer() { if (seekState.timer) { clearInterval(seekState.timer); seekState.timer = null; } }
-
       function renderSeekScene() {
         const face = getFaceById(state.activeFaceId);
         const bgUrl = SEEK_IMAGES[(seekState.level - 1) % SEEK_IMAGES.length];
         const scale = Math.max(0.52, 0.82 - (seekState.level - 1) * 0.05);
         const needPoop = seekState.level >= 2;
         document.getElementById('seekBadgePoop').classList.toggle('hidden', !needPoop);
-
         const shuffled = seekState.spots.slice().sort(() => Math.random() - 0.5);
-        seekState.targets = [
-          { id: 'mole', spot: shuffled[0] },
-          { id: 'dog', spot: shuffled[1] }
-        ];
+        seekState.targets = [{ id: 'mole', spot: shuffled[0] }, { id: 'dog', spot: shuffled[1] }];
         if (needPoop) seekState.targets.push({ id: 'poop', spot: shuffled[2] });
 
         function renderTargetEl(tg) {
-          const s = tg.spot;
-          const isFound = seekState.found.has(tg.id);
-          const op = isFound ? 1 : 0.88;
+          const s = tg.spot, isFound = seekState.found.has(tg.id), op = isFound ? 1 : 0.88;
           let inner = '';
           if (tg.id === 'mole') {
-            inner =
-              '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')">' +
-                '<ellipse cx="0" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/>' +
-                '<ellipse cx="22" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/>' +
-                '<circle cx="11" cy="-2" r="21" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/>' +
-                '<clipPath id="seekMoleClip"><circle cx="11" cy="-2" r="17"/></clipPath>' +
-                '<image href="' + face.dataUrl + '" x="-6" y="-19" width="34" height="34" clip-path="url(#seekMoleClip)" preserveAspectRatio="xMidYMid slice"/>' +
-              '</g>';
+            inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')"><ellipse cx="0" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><ellipse cx="22" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><circle cx="11" cy="-2" r="21" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><clipPath id="seekMoleClip"><circle cx="11" cy="-2" r="17"/></clipPath><image href="' + face.dataUrl + '" x="-6" y="-19" width="34" height="34" clip-path="url(#seekMoleClip)" preserveAspectRatio="xMidYMid slice"/></g>';
           } else if (tg.id === 'dog') {
-            inner =
-              '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')">' +
-                '<ellipse cx="0" cy="0" rx="18" ry="16" fill="#fffcf4" stroke="#4a3728" stroke-width="2.5"/>' +
-                '<path d="M-16,-4 C-26,6 -22,20 -12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/>' +
-                '<path d="M16,-4 C26,6 22,20 12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/>' +
-                '<circle cx="-5" cy="-2" r="2.6" fill="#4a3728"/><circle cx="5" cy="-2" r="2.6" fill="#4a3728"/>' +
-                '<ellipse cx="0" cy="6" rx="4.5" ry="3.5" fill="#4a3728"/>' +
-              '</g>';
+            inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')"><ellipse cx="0" cy="0" rx="18" ry="16" fill="#fffcf4" stroke="#4a3728" stroke-width="2.5"/><path d="M-16,-4 C-26,6 -22,20 -12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/><path d="M16,-4 C26,6 22,20 12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/><circle cx="-5" cy="-2" r="2.6" fill="#4a3728"/><circle cx="5" cy="-2" r="2.6" fill="#4a3728"/><ellipse cx="0" cy="6" rx="4.5" ry="3.5" fill="#4a3728"/></g>';
           } else {
-            inner =
-              '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + (scale * 0.9) + ')">' +
-                '<path d="M-16,8 C-16,-2 16,-2 16,8 C16,18 -16,18 -16,8 Z" fill="#7a5a3e" stroke="#4a3728" stroke-width="2.5"/>' +
-                '<path d="M-11,-2 C-11,-10 11,-10 11,-2 Z" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/>' +
-              '</g>';
+            inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + (scale * 0.9) + ')"><path d="M-16,8 C-16,-2 16,-2 16,8 C16,18 -16,18 -16,8 Z" fill="#7a5a3e" stroke="#4a3728" stroke-width="2.5"/><path d="M-11,-2 C-11,-10 11,-10 11,-2 Z" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/></g>';
           }
           return '<g class="seek-hider ' + (isFound ? 'is-found' : '') + '" data-target="' + tg.id + '" opacity="' + op + '">' + inner + '</g>';
         }
-
-        seekSvg.innerHTML =
-          '<image href="' + bgUrl + '" x="0" y="0" width="600" height="460" preserveAspectRatio="xMidYMid slice"/>' +
-          seekState.targets.map(renderTargetEl).join('');
-
+        seekSvg.innerHTML = '<image href="' + bgUrl + '" x="0" y="0" width="600" height="460" preserveAspectRatio="xMidYMid slice"/>' + seekState.targets.map(renderTargetEl).join('');
         seekSvg.querySelectorAll('.seek-hider').forEach(el => {
           el.addEventListener('pointerdown', e => {
             e.stopPropagation();
             const id = el.getAttribute('data-target');
             if (!id || seekState.found.has(id)) return;
-            seekState.found.add(id);
-            el.classList.add('is-found');
-            playGoldenChime();
-            spawnEffects(e.clientX, e.clientY, '🎉!', true);
-            syncSeekBadges();
+            seekState.found.add(id); el.classList.add('is-found'); playGoldenChime();
+            spawnEffects(e.clientX, e.clientY, '🎉!', true); syncSeekBadges();
             if (seekState.found.size >= seekState.targets.length) {
               stopSeekTimer();
               if (seekState.level > state.seekHighLevel) { state.seekHighLevel = seekState.level; safeSet(KEY_SEEK_HIGH, String(state.seekHighLevel)); }
@@ -1856,55 +1863,43 @@
           });
         });
       }
-
       function syncSeekBadges() {
         document.getElementById('seekBadgeMole').classList.toggle('found', seekState.found.has('mole'));
         document.getElementById('seekBadgeDog').classList.toggle('found', seekState.found.has('dog'));
         document.getElementById('seekBadgePoop').classList.toggle('found', seekState.found.has('poop'));
       }
-
       seekSvg.addEventListener('pointerdown', () => {
         if (seekScreen.classList.contains('hidden')) return;
         seekState.lives--;
         document.getElementById('seekLivesDisplay').textContent = '❤️'.repeat(Math.max(0, seekState.lives)) || '🤍';
-        seekFeedbackEl.textContent = t('seekMiss');
-        playMiss();
+        seekFeedbackEl.textContent = t('seekMiss'); playMiss();
         if (seekState.lives <= 0) { stopSeekTimer(); showRoundEndModal(seekState.level, t('record') + ': ' + state.seekHighLevel, false); }
       });
-
       document.getElementById('seekHintBtn').addEventListener('click', () => {
-        const missing = seekState.targets.find(tg => !seekState.found.has(tg.id));
-        if (!missing) return;
+        const missing = seekState.targets.find(tg => !seekState.found.has(tg.id)); if (!missing) return;
         playPopUp();
         const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         circle.setAttribute('cx', missing.spot.x + 8); circle.setAttribute('cy', missing.spot.y);
-        circle.setAttribute('r', '42'); circle.setAttribute('fill', 'none');
-        circle.setAttribute('stroke', '#f0c64c'); circle.setAttribute('stroke-width', '6');
-        circle.setAttribute('stroke-dasharray', '10 6');
-        seekSvg.appendChild(circle);
-        setTimeout(() => circle.remove(), 1200);
+        circle.setAttribute('r', '42'); circle.setAttribute('fill', 'none'); circle.setAttribute('stroke', '#f0c64c');
+        circle.setAttribute('stroke-width', '6'); circle.setAttribute('stroke-dasharray', '10 6');
+        seekSvg.appendChild(circle); setTimeout(() => circle.remove(), 1200);
       });
-
       function startSeekLevel() {
-        stopSeekTimer();
-        seekState.found = new Set(); seekState.lives = 3;
+        stopSeekTimer(); seekState.found = new Set(); seekState.lives = 3;
         seekState.timeLeft = Math.max(20, 48 - (seekState.level - 1) * 4);
         document.getElementById('seekLevelDisplay').textContent = String(seekState.level);
         document.getElementById('seekRecordDisplay').textContent = String(state.seekHighLevel);
         document.getElementById('seekTimerDisplay').textContent = String(seekState.timeLeft);
         document.getElementById('seekLivesDisplay').textContent = '❤️❤️❤️';
-        seekFeedbackEl.textContent = t('seekStart');
-        syncSeekBadges(); renderSeekScene();
+        seekFeedbackEl.textContent = t('seekStart'); syncSeekBadges(); renderSeekScene();
         seekState.timer = setInterval(() => {
-          seekState.timeLeft--;
-          document.getElementById('seekTimerDisplay').textContent = String(Math.max(0, seekState.timeLeft));
+          seekState.timeLeft--; document.getElementById('seekTimerDisplay').textContent = String(Math.max(0, seekState.timeLeft));
           if (seekState.level >= 3 && seekState.timeLeft === 14 && seekState.found.size < seekState.targets.length) {
             seekFeedbackEl.textContent = t('seekMoved'); playWakeUp(); renderSeekScene();
           }
           if (seekState.timeLeft <= 0) { stopSeekTimer(); showRoundEndModal(seekState.level, t('record') + ': ' + state.seekHighLevel, false); }
         }, 1000);
       }
-
       function startSeekGame() { ensureAudio(); stopAllTimers(); stopPlatformGame(); lastGamePlayed = 'seek'; hideAllScreens(); seekState.level = 1; seekScreen.classList.remove('hidden'); startSeekLevel(); }
       document.getElementById('seekRestartBtn').addEventListener('click', startSeekLevel);
 

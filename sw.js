@@ -1,5 +1,5 @@
-// Versienaam van de cache: hoog dit getal op (bijv. v31) na elke update
-const CACHE_NAME = 'plop-mol-v30';
+// Versienaam van de cache: hoog dit getal op (bijv. v32) na elke update
+const CACHE_NAME = 'plop-mol-v31';
 
 const ASSETS_TO_CACHE = [
   './',
