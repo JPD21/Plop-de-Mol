@@ -1,88 +1,113 @@
-// Versienaam van de cache: hoog dit getal op (bijv. v33) na elke update
-const CACHE_NAME = 'plop-mol-v37';
+// Versienaam van de cache: hoog dit getal op (bijv. v39) na elke update
+const CACHE_NAME = 'plop-mol-v39';
 
-// Alle bestanden die direct offline bewaard worden
-const ASSETS_TO_CACHE = [
+const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png',
+  './icon-512.png'
+];
+
+const OPTIONAL_ASSETS = [
+  './bg-start.jpg',
+  './hero-mol.mp4',
+  './mol-los.png',
+  './molshoop-los.png',
+  './mol-hoop.jpg',
   './tuin1.jpg',
   './tuin2.jpg',
   './tuin3.jpg',
   './tuin4.jpg',
-  './tuin5.jpg'
+  './tuin5.jpg',
+  './dier-ko.jpg',
+  './dier-hynder.jpg',
+  './dier-hun.jpg',
+  './dier-baarch.jpg',
+  './dier-skiep.jpg',
+  './dier-hin.jpg',
+  './dier-knyn.jpg',
+  './dier-woartel.jpg',
+  './kleur-mol.jpg',
+  './kleur-hun.jpg',
+  './kleur-ko.jpg',
+  './kleur-baarch.jpg',
+  './kleur-skiep.jpg'
 ];
 
-// Installatie: zet alle benodigde bestanden in de nieuwe cache
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE).catch(() => {
-        // Fallback: voeg bestanden één voor één toe zodat één ontbrekend plaatje niet alles blokkeert
-        return Promise.allSettled(
-          ASSETS_TO_CACHE.map((url) => cache.add(url))
-        );
+    caches.open(CACHE_NAME).then(async (cache) => {
+      // Sla de kernbestanden op
+      await cache.addAll(CORE_ASSETS).catch(() => {});
+      // Sla optionele plaatjes één voor één op zodat één ontbrekend bestand de installatie niet blokkeert
+      await Promise.allSettled(
+        OPTIONAL_ASSETS.map((url) =>
+          fetch(url, { cache: 'no-cache' })
+            .then((res) => {
+              if (res && res.ok) return cache.put(url, res);
+            })
+            .catch(() => {})
+        )
+      );
+    })
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Voor HTML: eerst netwerk proberen zodat updates snel binnenkomen, anders cache
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Voor plaatjes & overige bestanden: eerst cache, anders netwerk
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return res;
       });
     })
   );
 });
 
-// Activatie: verwijder oude cache-versies en neem direct de controle over
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
-    }).then(() => self.clients.claim())
-  );
-});
-
-// Luister naar de knop "Ferfarskje" uit de automatische update-melding in index.html
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
-});
-
-// Fetch-afhandeling: eerst netwerk proberen voor HTML, anders cache; overige eerst uit cache
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  const isHtml =
-    req.mode === 'navigate' ||
-    (req.headers.get('accept') && req.headers.get('accept').includes('text/html'));
-
-  if (isHtml) {
-    event.respondWith(
-      fetch(req)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          return response;
-        })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => new Response('', { status: 404 }));
-    })
-  );
 });
