@@ -52,13 +52,10 @@
       font-family: "Trebuchet MS", "Comic Sans MS", "Segoe UI", system-ui, -apple-system, sans-serif;
       color: var(--ink);
       background-color: var(--paper);
-      background-image:
-        radial-gradient(ellipse at 16% 12%, rgba(255, 253, 246, 0.88) 0%, transparent 55%),
-        radial-gradient(ellipse at 86% 20%, rgba(232, 222, 200, 0.6) 0%, transparent 55%),
-        radial-gradient(ellipse at 50% 96%, rgba(193, 205, 176, 0.42) 0%, transparent 62%),
-        url("./bg-start.jpg");
+      background-image: url("./bg-start.jpg");
       background-size: cover;
       background-position: center bottom;
+      background-repeat: no-repeat;
       transition: background-color 0.6s ease;
     }
 
@@ -70,14 +67,7 @@
       overflow: hidden;
     }
     .bg-hills {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      width: 100%;
-      height: 52%;
-      display: block;
-      opacity: 0.72;
+      display: none;
     }
     .season-particles {
       position: fixed;
@@ -3523,12 +3513,16 @@
       });
 
       /* START */
-      loadState();
-      syncSoundIcons();
-      applySeason('spring');
-      buildBoard();
-      syncStartScreenUI();
-      preloadMemoryImages();
+      try {
+        loadState();
+        syncSoundIcons();
+        applySeason('spring');
+        buildBoard();
+        syncStartScreenUI();
+        preloadMemoryImages();
+      } catch (err) {
+        console.error('Opstartfout:', err);
+      }
 
       const introSplash = document.getElementById('introSplash');
       const introSkipBtn = document.getElementById('introSkipBtn');
@@ -3541,14 +3535,31 @@
           introSplash.classList.add('is-leaving');
           setTimeout(function () { introSplash.classList.add('hidden'); }, 480);
         }
-        startDogWalk();
+        try { startDogWalk(); } catch (e) {}
       }
       if (introSplash) {
         introTimer = setTimeout(finishIntro, 3800);
         introSplash.addEventListener('click', finishIntro);
         if (introSkipBtn) introSkipBtn.addEventListener('click', function (e) { e.stopPropagation(); finishIntro(); });
       } else {
-        startDogWalk();
+        try { startDogWalk(); } catch (e) {}
+      }
+    })();
+  </script>
+  <!-- Extra vangnet: zorgt dat de intro altijd sluit, ook bij een onverwachte JS-fout -->
+  <script>
+    (function () {
+      var splash = document.getElementById('introSplash');
+      var skip = document.getElementById('introSkipBtn');
+      function hideSplash() {
+        if (!splash) return;
+        splash.classList.add('is-leaving');
+        setTimeout(function () { splash.classList.add('hidden'); }, 480);
+      }
+      if (splash) {
+        splash.addEventListener('click', hideSplash);
+        if (skip) skip.addEventListener('click', function (e) { e.stopPropagation(); hideSplash(); });
+        setTimeout(hideSplash, 4000);
       }
     })();
   </script>
