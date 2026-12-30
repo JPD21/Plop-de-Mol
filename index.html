@@ -1070,7 +1070,7 @@
     .reward-mole-roof { position: absolute; left: 50%; top: 4px; width: 58px; height: 58px; transform: translateX(-50%); z-index: 2; animation: rewardMolePeek 0.55s ease-in-out 0.15s; }
     @keyframes rewardMolePeek { 0%, 100% { transform: translateX(-50%) translateY(0) rotate(0deg); } 45% { transform: translateX(-50%) translateY(-6px) rotate(-6deg); } 75% { transform: translateX(-50%) translateY(-2px) rotate(4deg); } }
     .reward-poop-drop { position: absolute; left: 50%; top: 44px; width: 24px; height: 22px; transform: translateX(-50%) scale(0); opacity: 0; z-index: 4; animation: rewardPoopFall 0.72s cubic-bezier(0.32, 0, 0.67, 0.9) 0.45s forwards; }
-    @keyframes rewardPoopFall { 0% { top: 44px; opacity: 1; transform: translateX(-50%) rotate(-12deg) scale(0.75); } 82% { top: 96px; opacity: 1; transform: translateX(-50%) rotate(4deg) scale(1.08, 0.88); } 100% { top: 94px; opacity: 1; transform: translateX(-50%) rotate(3deg) scale(1); } }
+    @keyframes rewardPoopFall { 0% { top: 44px; opacity: 1; transform: translateX(-50%) rotate(-12deg) scale(0.75); } 82% { top: 96px; opacity: 1; transform: translateX(-50%) rotate(4deg) scale(1.08, 0.88); } 100% { top: 94px; opacity: 1; transform: translateX(-50%) rotate(3deg); } }
     .reward-plop-txt { position: absolute; top: 16px; right: 16px; transform: scale(0); font-weight: 900; font-size: 19px; color: #b84435; text-shadow: 0 2px 0 #fffcf4; z-index: 5; animation: rewardPlopPop 0.4s ease-out 1.12s forwards; }
     @keyframes rewardPlopPop { 0% { transform: scale(0) rotate(-8deg); opacity: 0; } 70% { transform: scale(1.2) rotate(5deg); opacity: 1; } 100% { transform: scale(1) rotate(3deg); opacity: 1; } }
     .reward-dog-wrap { position: absolute; left: 50%; bottom: 6px; width: 112px; height: 85px; transform: translateX(-50%); z-index: 3; animation: rewardDogBonk 0.35s ease 1.12s; }
@@ -1357,6 +1357,39 @@
           <span class="game-btn-icon">🔍</span>
           <span>Mol yn 'e tún</span>
           <small>Sykje op 'e print</small>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: PLOP! OP 'E KOP OPTIES -->
+  <div id="whackOptionsModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="modal-header sage">
+        <h2>▶ Plop! op 'e kop</h2>
+        <button id="closeWhackOptionsBtn" class="sketch-btn" style="width:34px;height:34px;padding:0;" aria-label="Annulearje">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="mode-grid">
+          <button id="modeEndlessBtn" class="sketch-btn active mode-card" type="button">
+            <span>∞ Frij spylje</span>
+            <small>Lekker rêstich</small>
+          </button>
+          <button id="modeTimedBtn" class="sketch-btn ochre mode-card" type="button">
+            <span>⏱ 60 sekonden</span>
+            <small id="startHighScoreLabel">Rekôr: 0</small>
+          </button>
+        </div>
+        <div class="speed-row">
+          <span class="speed-label">Tempo:</span>
+          <div class="speed-pills">
+            <button type="button" class="speed-pill active" data-speed="slow">Rêstich</button>
+            <button type="button" class="speed-pill" data-speed="normal">Gewoan</button>
+            <button type="button" class="speed-pill" data-speed="fast">Drok</button>
+          </div>
+        </div>
+        <button id="playNowBtn" class="sketch-btn primary btn-play-big" type="button">
+          <span>▶ Spylje!</span>
         </button>
       </div>
     </div>
@@ -2446,6 +2479,21 @@
             del.addEventListener('click', function (e) {
               e.stopPropagation();
               state.faces = state.faces.filter(function (f) { return f.id !== item.id; });
+              if (state.activeFaceId === item.id) state.activeFaceId = 'default';
+              if (state.faces.length === 0) state.mixFaces = false;
+              saveFaces(); syncStartScreenUI(); updateBoardFaces(); renderFacesList();
+            });
+            card.appendChild(del);
+          }
+          list.appendChild(card);
+        });
+      }
+
+      function openFacesModal() {
+        renderFacesList();
+        document.getElementById('facesModal').classList.remove('hidden');
+      }
+
       // Introfilmpje: tik om geluid aan/uit te zetten
       const heroVideo = document.getElementById('heroVideo');
       const heroSoundHint = document.getElementById('heroSoundHint');
@@ -3331,7 +3379,6 @@
             wrap.appendChild(fo);
           }
 
-          // Extra groot onzichtbaar tikvlak zodat kinderen makkelijk kunnen raken
           const hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
           hit.setAttribute('cx', String(t.x));
           hit.setAttribute('cy', String(t.y));
@@ -3401,7 +3448,6 @@
         startScreen.classList.add('hidden');
         seekScreen.classList.remove('hidden');
 
-        // Maak SVG leeg en wacht tot achtergrondplaat geladen is voordat figuurtjes en timer starten
         seekSvg.innerHTML = '';
         if (seekLoading) seekLoading.classList.remove('hidden');
 
