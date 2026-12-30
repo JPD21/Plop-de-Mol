@@ -208,7 +208,6 @@
     .play-games-row .game-btn-wide { grid-column: 1 / -1; flex-direction: row; min-height: clamp(48px, 6.6vh, 58px); gap: 10px; padding: 8px 14px; }
     .play-games-row .game-btn-wide .wide-text { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 
-    /* Zachte aquarel-kleurovergangen per spelknop */
     .play-games-row .game-btn-sage { background: linear-gradient(155deg, #d3e1c0 0%, #abc190 100%); color: var(--ink); }
     .play-games-row .game-btn-ochre { background: linear-gradient(155deg, #f9e9c4 0%, #e7c88d 100%); color: var(--ink); }
     .play-games-row .game-btn-clay { background: linear-gradient(155deg, #ecd8c0 0%, #d4b28f 100%); color: var(--ink); }
@@ -242,7 +241,6 @@
     .stat-pill.record { background: linear-gradient(180deg, #faf0d8 0%, #f0dbb0 100%); }
     .stat-label { font-size: clamp(9px, 2.2vw, 11px); font-weight: 800; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .stat-value { font-size: clamp(14px, 3.6vw, 18px); font-weight: 900; color: var(--ink); white-space: nowrap; line-height: 1.15; }
-    #platLivesDisplay, #seekLivesDisplay { font-size: clamp(11px, 3vw, 15px); letter-spacing: -1px; }
     #platLivesDisplay { font-size: clamp(11px, 3vw, 15px); letter-spacing: -1px; }
     .game-screen { gap: 8px; }
     .playfield { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; width: 100%; }
@@ -1562,6 +1560,23 @@
       /* SPEL 4: GERS OF POEP? (MET AUTOMATISCHE SCHALING) */
       const memoryGridEl = document.getElementById('memoryGrid');
       const memState = { cards: [], flipped: [], matchedPairs: 0, totalPairs: 4, moves: 0, locked: false };
+      const MEMORY_IMAGE_URLS = [
+        './dier-ko.jpg', './dier-hynder.jpg', './dier-hun.jpg', './dier-baarch.jpg',
+        './dier-skiep.jpg', './dier-hin.jpg', './dier-knyn.jpg', './dier-woartel.jpg'
+      ];
+      const PRELOADED_IMGS = {};
+      function preloadImage(url) {
+        if (!url || PRELOADED_IMGS[url]) return;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        PRELOADED_IMGS[url] = img;
+      }
+      function preloadGameAssets() {
+        MEMORY_IMAGE_URLS.forEach(preloadImage);
+        SEEK_IMAGES.forEach(preloadImage);
+        COLOR_PAGES.forEach(p => { if (p.img) preloadImage(p.img); });
+      }
       function getMemBest(c) { const v = state.memBestMoves[String(c)]; return typeof v === 'number' && v > 0 ? v : null; }
       function renderMemoryCountOptions() {
         const g = document.getElementById('memCountGrid'); g.innerHTML = '';
@@ -1653,7 +1668,7 @@
             if (card.img) {
               const cls = card.isFace ? '' : ' class="mem-animal-img"';
               const fb = card.emoji ? ' onerror="this.outerHTML=\'<span class=\\\'mem-emoji\\\'>' + card.emoji + '</span>\'"' : '';
-              btn.innerHTML = '<img' + cls + ' src="' + card.img + '" alt="' + card.label + '"' + fb + ' /><small>' + card.label + '</small>';
+              btn.innerHTML = '<img' + cls + ' loading="eager" decoding="sync" src="' + card.img + '" alt="' + card.label + '"' + fb + ' /><small>' + card.label + '</small>';
             } else {
               btn.innerHTML = '<span class="mem-emoji">' + card.emoji + '</span><small>' + card.label + '</small>';
             }
@@ -1750,35 +1765,13 @@
       const colorModeFillBtn = document.getElementById('colorModeFillBtn'), colorModeBrushBtn = document.getElementById('colorModeBrushBtn'), colorModeEraseBtn = document.getElementById('colorModeEraseBtn');
       const COLOR_SWATCHES = ['#c97f5d', '#9eb08a', '#8b6a4f', '#f0c64c', '#7d9aa7', '#b84a39', '#e5989b', '#6d597a', '#4a3728', 'rainbow'];
       const COLOR_PAGES = [
-        { id: 'mole', name: 'Mol', emoji: '🐹', regions: [
-          { id: 'poop-top', d: 'M180,22 C190,25 193,34 190,42 L170,42 C167,34 170,25 180,22 Z', fill: '#fffcf4' },
-          { id: 'poop-base', d: 'M158,42 L202,42 C214,44 214,62 200,64 L160,64 C146,62 146,44 158,42 Z', fill: '#fffcf4' },
-          { id: 'ear-l', d: 'M118,98 C98,84 86,112 108,128 C109,116 112,106 118,98 Z', fill: '#fffcf4' },
-          { id: 'ear-r', d: 'M242,98 C262,84 274,112 252,128 C251,116 248,106 242,98 Z', fill: '#fffcf4' },
-          { id: 'head', d: 'M180,64 C132,64 108,96 108,132 C108,168 134,188 180,188 C226,188 252,168 252,132 C252,96 228,64 180,64 Z', fill: '#fffcf4' },
-          { id: 'belly', d: 'M150,182 Q180,192 210,182 L210,242 L150,242 Z', fill: '#fffcf4' },
-          { id: 'body-l', d: 'M116,242 C110,206 126,182 150,182 L150,242 Z', fill: '#fffcf4' },
-          { id: 'body-r', d: 'M210,182 C234,182 250,206 244,242 L210,242 Z', fill: '#fffcf4' },
-          { id: 'mound', d: 'M62,288 C84,234 276,234 298,288 Z', fill: '#fffcf4' },
-          { id: 'sun', d: 'M304,34 C318,34 328,44 328,58 C328,72 318,82 304,82 C290,82 280,72 280,58 C280,44 290,34 304,34 Z', fill: '#fffcf4' }
-        ], details: '<circle cx="156" cy="124" r="7.5" fill="#4a3728"/><circle cx="204" cy="124" r="7.5" fill="#4a3728"/><ellipse cx="180" cy="146" rx="12" ry="8.5" fill="#c79e92" stroke="#4a3728" stroke-width="3"/><path d="M162 162 Q180 176 198 162" fill="none" stroke="#4a3728" stroke-width="3.6" stroke-linecap="round"/>' },
-        { id: 'dog', name: 'Hans Heine', emoji: '🐶', regions: [
-          { id: 'dog-ear-l', d: 'M84,102 C56,108 46,150 66,164 C78,166 84,144 82,122 Z', fill: '#fffcf4' },
-          { id: 'dog-ear-r', d: 'M176,102 C204,108 214,150 194,164 C182,166 176,144 178,122 Z', fill: '#fffcf4' },
-          { id: 'dog-head', d: 'M130,66 C94,66 82,92 82,122 C82,150 100,166 130,166 C160,166 178,150 178,122 C178,92 166,66 130,66 Z', fill: '#fffcf4' },
-          { id: 'dog-body', d: 'M94,180 L166,180 C180,200 184,234 178,266 L82,266 C76,234 80,200 94,180 Z', fill: '#fffcf4' },
-          { id: 'house-roof', d: 'M208,154 L274,86 L340,154 Z', fill: '#fffcf4' },
-          { id: 'house-wall', d: 'M222,154 L326,154 L326,278 L222,278 Z', fill: '#fffcf4' }
-        ], details: '<circle cx="114" cy="116" r="6.5" fill="#4a3728"/><circle cx="146" cy="116" r="6.5" fill="#4a3728"/><ellipse cx="130" cy="134" rx="9" ry="6.5" fill="#4a3728"/>' },
-        { id: 'cow', name: 'Ko', emoji: '🐄', regions: [
-          { id: 'head', d: 'M100,80 C72,80 62,108 68,144 L132,144 C138,108 128,80 100,80 Z', fill: '#fffcf4' },
-          { id: 'snout', d: 'M68,144 L132,144 C140,174 124,192 100,192 C76,192 60,174 68,144 Z', fill: '#fffcf4' },
-          { id: 'body', d: 'M132,144 C172,124 248,124 270,150 C286,166 286,210 270,224 L136,224 Z', fill: '#fffcf4' },
-          { id: 'leg-fl', d: 'M140,224 L166,224 L164,278 L142,278 Z', fill: '#fffcf4' },
-          { id: 'leg-br', d: 'M242,224 L268,224 L266,278 L244,278 Z', fill: '#fffcf4' }
-        ], details: '<circle cx="84" cy="116" r="6" fill="#4a3728"/><circle cx="116" cy="116" r="6" fill="#4a3728"/>' }
+        { id: 'mole', name: 'Mol', emoji: '🐹', img: './kleur-mol.jpg' },
+        { id: 'dog', name: 'Hans Heine', emoji: '🐶', img: './kleur-hun.jpg' },
+        { id: 'cow', name: 'Ko', emoji: '🐄', img: './kleur-ko.jpg' },
+        { id: 'pig', name: 'Baarch', emoji: '🐷', img: './kleur-baarch.jpg' },
+        { id: 'sheep', name: 'Skiep', emoji: '🐑', img: './kleur-skiep.jpg' }
       ];
-      const colorState = { pageId: 'mole', mode: 'fill', color: COLOR_SWATCHES[0], rainbowHue: 0, activePathEl: null, activePoints: [], history: [] };
+      const colorState = { pageId: 'mole', mode: 'brush', color: COLOR_SWATCHES[0], rainbowHue: 0, activePathEl: null, activePoints: [], history: [] };
       function setColorMode(mode) {
         colorState.mode = mode;
         colorModeFillBtn.classList.toggle('active', mode === 'fill');
@@ -1809,11 +1802,16 @@
       }
       function renderColorPage() {
         const page = COLOR_PAGES.find(p => p.id === colorState.pageId) || COLOR_PAGES[0];
-        const defs = page.regions.map((r, i) => '<clipPath id="cp-' + i + '"><path d="' + r.d + '"/></clipPath>').join('');
-        const bases = page.regions.map((r, i) => '<path class="color-region-base" data-ridx="' + i + '" d="' + r.d + '" fill="' + r.fill + '"/>').join('');
-        const strokes = page.regions.map((r, i) => '<g id="brush-layer-' + i + '" clip-path="url(#cp-' + i + ')" pointer-events="none"></g>').join('');
-        const outlines = page.regions.map(r => '<path d="' + r.d + '" fill="none" stroke="#4a3728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>').join('');
-        colorSvg.innerHTML = '<defs><clipPath id="cp-bg"><rect x="-1000" y="-1000" width="2360" height="2320"/></clipPath><linearGradient id="rainbowFillGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f07167"/><stop offset="50%" stop-color="#8cc084"/><stop offset="100%" stop-color="#b388eb"/></linearGradient>' + defs + '</defs><rect class="color-region-base" data-ridx="bg" x="-1000" y="-1000" width="2360" height="2320" fill="#fffcf4"/><g id="brush-layer-bg" clip-path="url(#cp-bg)" pointer-events="none"></g><g>' + bases + '</g><g pointer-events="none">' + strokes + '</g><g pointer-events="none">' + outlines + (page.details || '') + '</g>';
+        colorSvg.innerHTML =
+          '<defs>' +
+            '<clipPath id="cp-bg"><rect x="0" y="0" width="360" height="320"/></clipPath>' +
+            '<linearGradient id="rainbowFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+              '<stop offset="0%" stop-color="#f07167"/><stop offset="50%" stop-color="#8cc084"/><stop offset="100%" stop-color="#b388eb"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<rect class="color-region-base" data-ridx="bg" x="0" y="0" width="360" height="320" fill="#ffffff"/>' +
+          '<g id="brush-layer-bg" clip-path="url(#cp-bg)" pointer-events="none"></g>' +
+          '<image href="' + page.img + '" x="0" y="0" width="360" height="320" preserveAspectRatio="xMidYMid meet" style="mix-blend-mode:multiply;pointer-events:none;"/>';
       }
       function getSvgPoint(evt) { const pt = colorSvg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY; const ctm = colorSvg.getScreenCTM(); return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 }; }
       colorSvg.addEventListener('pointerdown', e => {
@@ -1860,14 +1858,16 @@
       function startColorGame() {
         ensureAudio(); stopAllTimers(); stopPlatformGame(); lastGamePlayed = 'color'; hideAllScreens();
         colorScreen.classList.remove('hidden');
+        setColorMode('brush');
         buildColorPagesRow(); buildColorPalette(); renderColorPage();
       }
+
       /* SPEL 7: MOL YN 'E TÚN (MET TUIN1.JPG T/M TUIN5.JPG - OP TIJD!) */
       const seekSvg = document.getElementById('seekSvg');
       const seekFeedbackEl = document.getElementById('seekFeedback');
       const SEEK_IMAGES = ['./tuin1.jpg', './tuin2.jpg', './tuin3.jpg', './tuin4.jpg', './tuin5.jpg'];
       const seekState = {
-        level: 1, elapsed: 0, startTime: 0, timer: null, targets: [], found: new Set(),
+        level: 1, elapsed: 0, startTime: 0, timer: null, targets: [], found: new Set(), renderToken: 0,
         spots: [
           { x: 78, y: 92 }, { x: 210, y: 82 }, { x: 355, y: 95 }, { x: 515, y: 88 },
           { x: 92, y: 175 }, { x: 250, y: 168 }, { x: 395, y: 182 }, { x: 525, y: 175 },
@@ -1881,6 +1881,7 @@
       }
       function stopSeekTimer() { if (seekState.timer) { clearInterval(seekState.timer); seekState.timer = null; } }
       function renderSeekScene() {
+        const token = ++seekState.renderToken;
         const face = getFaceById(state.activeFaceId);
         const bgUrl = SEEK_IMAGES[(seekState.level - 1) % SEEK_IMAGES.length];
         const scale = Math.max(0.42, 0.72 - (seekState.level - 1) * 0.05);
@@ -1890,45 +1891,62 @@
         seekState.targets = [{ id: 'mole', spot: shuffled[0] }, { id: 'dog', spot: shuffled[1] }];
         if (needPoop) seekState.targets.push({ id: 'poop', spot: shuffled[2] });
 
-        function renderTargetEl(tg) {
-          const s = tg.spot, isFound = seekState.found.has(tg.id), op = isFound ? 0 : 0.94;
-          let inner = '';
-          if (tg.id === 'mole') {
-            inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')"><ellipse cx="0" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><ellipse cx="22" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><circle cx="11" cy="-2" r="21" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><clipPath id="seekMoleClip"><circle cx="11" cy="-2" r="17"/></clipPath><image href="' + face.dataUrl + '" x="-6" y="-19" width="34" height="34" clip-path="url(#seekMoleClip)" preserveAspectRatio="xMidYMid slice"/></g>';
-          } else if (tg.id === 'dog') {
-            inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')"><ellipse cx="0" cy="0" rx="18" ry="16" fill="#fffcf4" stroke="#4a3728" stroke-width="2.5"/><path d="M-16,-4 C-26,6 -22,20 -12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/><path d="M16,-4 C26,6 22,20 12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/><circle cx="-5" cy="-2" r="2.6" fill="#4a3728"/><circle cx="5" cy="-2" r="2.6" fill="#4a3728"/><ellipse cx="0" cy="6" rx="4.5" ry="3.5" fill="#4a3728"/></g>';
-          } else {
-            const poopInner = POOP_SVG.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-            inner = '<g transform="translate(' + (s.x - 24 * scale) + ',' + (s.y - 22 * scale) + ') scale(' + (scale * 0.48) + ')">' + poopInner + '</g>';
-          }
-          return '<g class="seek-hider ' + (isFound ? 'is-found' : '') + '" data-target="' + tg.id + '" opacity="' + op + '">' + inner + '</g>';
-        }
-        seekSvg.innerHTML = '<image href="' + bgUrl + '" x="0" y="0" width="600" height="338" preserveAspectRatio="xMidYMid meet"/>' + seekState.targets.map(renderTargetEl).join('');
-        seekSvg.querySelectorAll('.seek-hider').forEach(el => {
-          el.addEventListener('pointerdown', e => {
-            e.stopPropagation();
-            const id = el.getAttribute('data-target');
-            if (!id || seekState.found.has(id)) return;
-            seekState.found.add(id); el.classList.add('is-found'); el.remove(); playGoldenChime();
-            spawnEffects(e.clientX, e.clientY, '🎉!', true); syncSeekBadges();
-            if (seekState.found.size >= seekState.targets.length) {
-              stopSeekTimer();
-              const finalSec = Math.max(0.1, (performance.now() - seekState.startTime) / 1000);
-              const lvlKey = String(seekState.level);
-              const prevBest = getSeekBestForLevel(seekState.level);
-              const isNew = prevBest === null || finalSec < prevBest;
-              if (isNew) {
-                state.seekBestTimes[lvlKey] = Number(finalSec.toFixed(1));
-                safeSet(KEY_SEEK_BEST_TIMES, JSON.stringify(state.seekBestTimes));
-                document.getElementById('seekRecordDisplay').textContent = formatSeekTime(finalSec);
-              }
-              if (seekState.level > state.seekHighLevel) { state.seekHighLevel = seekState.level; safeSet(KEY_SEEK_HIGH, String(state.seekHighLevel)); }
-              seekFeedbackEl.textContent = (isNew ? '🏆 Nij rekôr! ' : '🎉 ') + formatSeekTime(finalSec);
-              showBanner((isNew ? '🏆 ' : '⏱ ') + formatSeekTime(finalSec));
-              setTimeout(() => { seekState.level++; startSeekLevel(); }, 1100);
+        seekSvg.innerHTML = '<rect x="0" y="0" width="600" height="338" fill="#efe4ce"/><text x="300" y="172" text-anchor="middle" font-size="20" font-weight="800" fill="#755b46">…</text>';
+
+        function paintScene() {
+          if (token !== seekState.renderToken) return;
+          function renderTargetEl(tg) {
+            const s = tg.spot, isFound = seekState.found.has(tg.id), op = isFound ? 0 : 0.94;
+            let inner = '';
+            if (tg.id === 'mole') {
+              inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')"><ellipse cx="0" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><ellipse cx="22" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><circle cx="11" cy="-2" r="21" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><clipPath id="seekMoleClip"><circle cx="11" cy="-2" r="17"/></clipPath><image href="' + face.dataUrl + '" x="-6" y="-19" width="34" height="34" clip-path="url(#seekMoleClip)" preserveAspectRatio="xMidYMid slice"/></g>';
+            } else if (tg.id === 'dog') {
+              inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')"><ellipse cx="0" cy="0" rx="18" ry="16" fill="#fffcf4" stroke="#4a3728" stroke-width="2.5"/><path d="M-16,-4 C-26,6 -22,20 -12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/><path d="M16,-4 C26,6 22,20 12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/><circle cx="-5" cy="-2" r="2.6" fill="#4a3728"/><circle cx="5" cy="-2" r="2.6" fill="#4a3728"/><ellipse cx="0" cy="6" rx="4.5" ry="3.5" fill="#4a3728"/></g>';
+            } else {
+              const poopInner = POOP_SVG.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+              inner = '<g transform="translate(' + (s.x - 24 * scale) + ',' + (s.y - 22 * scale) + ') scale(' + (scale * 0.48) + ')">' + poopInner + '</g>';
             }
+            return '<g class="seek-hider ' + (isFound ? 'is-found' : '') + '" data-target="' + tg.id + '" opacity="' + op + '">' + inner + '</g>';
+          }
+          seekSvg.innerHTML = '<image href="' + bgUrl + '" x="0" y="0" width="600" height="338" preserveAspectRatio="xMidYMid meet"/>' + seekState.targets.map(renderTargetEl).join('');
+          seekSvg.querySelectorAll('.seek-hider').forEach(el => {
+            el.addEventListener('pointerdown', e => {
+              e.stopPropagation();
+              const id = el.getAttribute('data-target');
+              if (!id || seekState.found.has(id)) return;
+              seekState.found.add(id); el.classList.add('is-found'); el.remove(); playGoldenChime();
+              spawnEffects(e.clientX, e.clientY, '🎉!', true); syncSeekBadges();
+              if (seekState.found.size >= seekState.targets.length) {
+                stopSeekTimer();
+                const finalSec = Math.max(0.1, (performance.now() - seekState.startTime) / 1000);
+                const lvlKey = String(seekState.level);
+                const prevBest = getSeekBestForLevel(seekState.level);
+                const isNew = prevBest === null || finalSec < prevBest;
+                if (isNew) {
+                  state.seekBestTimes[lvlKey] = Number(finalSec.toFixed(1));
+                  safeSet(KEY_SEEK_BEST_TIMES, JSON.stringify(state.seekBestTimes));
+                  document.getElementById('seekRecordDisplay').textContent = formatSeekTime(finalSec);
+                }
+                if (seekState.level > state.seekHighLevel) { state.seekHighLevel = seekState.level; safeSet(KEY_SEEK_HIGH, String(state.seekHighLevel)); }
+                seekFeedbackEl.textContent = (isNew ? '🏆 Nij rekôr! ' : '🎉 ') + formatSeekTime(finalSec);
+                showBanner((isNew ? '🏆 ' : '⏱ ') + formatSeekTime(finalSec));
+                setTimeout(() => { seekState.level++; startSeekLevel(); }, 1100);
+              }
+            });
           });
-        });
+          stopSeekTimer();
+          seekState.startTime = performance.now();
+          seekState.timer = setInterval(() => {
+            seekState.elapsed = Math.floor((performance.now() - seekState.startTime) / 1000);
+            document.getElementById('seekTimerDisplay').textContent = seekState.elapsed + 's';
+          }, 250);
+        }
+
+        const loader = new Image();
+        loader.onload = paintScene;
+        loader.onerror = paintScene;
+        loader.src = bgUrl;
+        if (loader.complete) paintScene();
       }
       function syncSeekBadges() {
         document.getElementById('seekBadgeMole').classList.toggle('found', seekState.found.has('mole'));
@@ -1950,16 +1968,11 @@
       });
       function startSeekLevel() {
         stopSeekTimer(); seekState.found = new Set(); seekState.elapsed = 0;
-        seekState.startTime = performance.now();
         document.getElementById('seekLevelDisplay').textContent = String(seekState.level);
         const best = getSeekBestForLevel(seekState.level);
         document.getElementById('seekRecordDisplay').textContent = best !== null ? formatSeekTime(best) : '-';
         document.getElementById('seekTimerDisplay').textContent = '0s';
         seekFeedbackEl.textContent = t('seekStart'); syncSeekBadges(); renderSeekScene();
-        seekState.timer = setInterval(() => {
-          seekState.elapsed = Math.floor((performance.now() - seekState.startTime) / 1000);
-          document.getElementById('seekTimerDisplay').textContent = seekState.elapsed + 's';
-        }, 250);
       }
       function startSeekGame() { ensureAudio(); stopAllTimers(); stopPlatformGame(); lastGamePlayed = 'seek'; hideAllScreens(); seekState.level = 1; seekScreen.classList.remove('hidden'); startSeekLevel(); }
       document.getElementById('seekRestartBtn').addEventListener('click', startSeekLevel);
@@ -2088,7 +2101,7 @@
       document.getElementById('exitStayBtn').addEventListener('click', () => { exitConfirmModal.classList.add('hidden'); pushExitGuard(); });
       document.getElementById('exitLeaveBtn').addEventListener('click', () => { allowAppExit = true; exitConfirmModal.classList.add('hidden'); history.back(); });
 
-      loadState(); applyLanguage(); syncSoundIcons(); applySeason('spring'); buildBoard(); syncStartScreenUI();
+      loadState(); applyLanguage(); syncSoundIcons(); applySeason('spring'); buildBoard(); syncStartScreenUI(); preloadGameAssets();
       const introSplash = document.getElementById('introSplash');
       let introDone = false;
       function finishIntro() { if (introDone) return; introDone = true; introSplash.classList.add('is-leaving'); setTimeout(() => introSplash.classList.add('hidden'), 480); startDogWalk(); }
