@@ -1,5 +1,5 @@
 // Versienaam van de cache: hoog dit getal op (bijv. v33) na elke update
-const CACHE_NAME = 'plop-mol-v36';
+const CACHE_NAME = 'plop-mol-v37';
 
 // Alle bestanden die direct offline bewaard worden
 const ASSETS_TO_CACHE = [
