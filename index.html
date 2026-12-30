@@ -1152,9 +1152,13 @@
       gap: 14px;
       padding: 20px;
       background-color: var(--paper);
-      background-image:
-        radial-gradient(ellipse at 20% 18%, rgba(255, 253, 246, 0.94) 0%, transparent 55%),
-        radial-gradient(ellipse at 82% 86%, rgba(193, 205, 176, 0.48) 0%, transparent 60%);
+     background-image:
+        radial-gradient(ellipse at 20% 18%, rgba(255, 253, 246, 0.72) 0%, rgba(255, 253, 246, 0.25) 55%),
+        radial-gradient(ellipse at 82% 86%, rgba(193, 205, 176, 0.42) 0%, rgba(255, 253, 246, 0.15) 60%),
+        url('bg-start.jpg');
+      background-size: auto, auto, cover;
+      background-position: center, center, center;
+      background-repeat: no-repeat, no-repeat, no-repeat;
       transition: opacity 0.45s ease, visibility 0.45s ease;
     }
     .intro-splash.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
