@@ -325,14 +325,14 @@
     .color-swatch.active { transform: scale(1.14); box-shadow: 0 0 0 3px var(--paper-card), 0 0 0 6px var(--ink); }
 
     .seek-screen { gap: 6px; }
-    .seek-info-bar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--paper-card); border: 2px solid var(--ink); border-radius: 14px; font-size: 13.5px; font-weight: 800; }
-    .seek-targets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    .seek-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; border: 2px solid var(--ink); background: var(--ochre-soft); font-size: 12.5px; font-weight: 900; }
-    .seek-badge.found { background: var(--sage); text-decoration: line-through; opacity: 0.78; }
-    .seek-stage { flex: 1; min-height: 0; width: 100%; position: relative; border: 2.5px solid var(--ink); border-radius: var(--radius-sketch); overflow: hidden; background: #ede3cf; box-shadow: var(--shadow); touch-action: manipulation; display: flex; align-items: center; justify-content: center; }
-    #seekSvg { width: 100%; height: 100%; display: block; }
-    .seek-hider { cursor: pointer; transition: opacity 0.2s ease; }
-    .seek-hider.is-found { filter: drop-shadow(0 0 9px rgba(240, 198, 76, 1)); }
+    .seek-info-bar { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; background: var(--paper-card); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 0 3px 0 rgba(74, 55, 40, 0.18); font-size: 15px; font-weight: 900; text-align: center; }
+    .seek-targets { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
+    .seek-badge { display: inline-flex; align-items: center; gap: 6px; padding: 7px 15px; border-radius: 99px; border: 2.5px solid var(--ink); background: var(--ochre-soft); font-size: clamp(15px, 4vw, 19px); font-weight: 900; box-shadow: 0 2.5px 0 rgba(74, 55, 40, 0.2); transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease; }
+    .seek-badge.found { background: var(--sage); text-decoration: line-through; opacity: 0.52; transform: scale(0.94); }
+    .seek-stage { flex: 1; min-height: 0; width: 100%; position: relative; border: 2.5px solid var(--ink); border-radius: var(--radius-sketch); overflow: hidden; background: #ede3cf; box-shadow: var(--shadow); touch-action: manipulation; display: flex; align-items: center; justify-content: center; padding: 4px; }
+    #seekSvg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0 auto; display: block; }
+    .seek-hider { cursor: pointer; transition: opacity 0.18s ease, transform 0.18s ease; }
+    .seek-hider.is-found { opacity: 0; pointer-events: none; visibility: hidden; }
     .seek-hint-row { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .seek-feedback { flex: 1; font-size: 14px; font-weight: 800; color: var(--ink); text-align: center; min-height: 22px; }
 
@@ -1836,14 +1836,15 @@
         if (needPoop) seekState.targets.push({ id: 'poop', spot: shuffled[2] });
 
         function renderTargetEl(tg) {
-          const s = tg.spot, isFound = seekState.found.has(tg.id), op = isFound ? 1 : 0.88;
+          const s = tg.spot, isFound = seekState.found.has(tg.id), op = isFound ? 0 : 0.94;
           let inner = '';
           if (tg.id === 'mole') {
             inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')"><ellipse cx="0" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><ellipse cx="22" cy="-22" rx="10" ry="8" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><circle cx="11" cy="-2" r="21" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/><clipPath id="seekMoleClip"><circle cx="11" cy="-2" r="17"/></clipPath><image href="' + face.dataUrl + '" x="-6" y="-19" width="34" height="34" clip-path="url(#seekMoleClip)" preserveAspectRatio="xMidYMid slice"/></g>';
           } else if (tg.id === 'dog') {
             inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + scale + ')"><ellipse cx="0" cy="0" rx="18" ry="16" fill="#fffcf4" stroke="#4a3728" stroke-width="2.5"/><path d="M-16,-4 C-26,6 -22,20 -12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/><path d="M16,-4 C26,6 22,20 12,16 Z" fill="#6e3622" stroke="#4a3728" stroke-width="2"/><circle cx="-5" cy="-2" r="2.6" fill="#4a3728"/><circle cx="5" cy="-2" r="2.6" fill="#4a3728"/><ellipse cx="0" cy="6" rx="4.5" ry="3.5" fill="#4a3728"/></g>';
           } else {
-            inner = '<g transform="translate(' + s.x + ',' + s.y + ') scale(' + (scale * 0.9) + ')"><path d="M-16,8 C-16,-2 16,-2 16,8 C16,18 -16,18 -16,8 Z" fill="#7a5a3e" stroke="#4a3728" stroke-width="2.5"/><path d="M-11,-2 C-11,-10 11,-10 11,-2 Z" fill="#8b6a4f" stroke="#4a3728" stroke-width="2.5"/></g>';
+            const poopInner = POOP_SVG.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+            inner = '<g transform="translate(' + (s.x - 24 * scale) + ',' + (s.y - 22 * scale) + ') scale(' + (scale * 0.48) + ')">' + poopInner + '</g>';
           }
           return '<g class="seek-hider ' + (isFound ? 'is-found' : '') + '" data-target="' + tg.id + '" opacity="' + op + '">' + inner + '</g>';
         }
@@ -1853,7 +1854,7 @@
             e.stopPropagation();
             const id = el.getAttribute('data-target');
             if (!id || seekState.found.has(id)) return;
-            seekState.found.add(id); el.classList.add('is-found'); playGoldenChime();
+            seekState.found.add(id); el.classList.add('is-found'); el.remove(); playGoldenChime();
             spawnEffects(e.clientX, e.clientY, '🎉!', true); syncSeekBadges();
             if (seekState.found.size >= seekState.targets.length) {
               stopSeekTimer();
