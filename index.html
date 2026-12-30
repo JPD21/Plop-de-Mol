@@ -2580,6 +2580,30 @@
     </div>
   </div>
 
+  <!-- ============================================================
+       MODAL: WARSKÔGING BY [WEROM] / SLUTEN FAN 'E APP
+       ============================================================ -->
+  <div id="exitConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exitConfirmTitle">
+    <div class="modal-card" style="max-width:330px;text-align:center;">
+      <div class="modal-header">
+        <h2 id="exitConfirmTitle">🚪 App slute?</h2>
+      </div>
+      <div class="modal-body" style="padding:18px 14px;align-items:center;gap:14px;">
+        <div style="font-weight:800;font-size:16px;line-height:1.35;">
+          Bist do der wis fan datst do de app slute wolst?
+        </div>
+        <div style="display:flex;gap:8px;width:100%;">
+          <button id="exitStayBtn" class="sketch-btn primary" style="flex:1.2;padding:11px;font-size:15px;" type="button">
+            Nee, bliuwe
+          </button>
+          <button id="exitLeaveBtn" class="sketch-btn terracotta" style="flex:1;padding:11px;font-size:15px;" type="button">
+            Ja, slute
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -5823,6 +5847,45 @@
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+
+      // Warskôging by it [werom]-gebaar / sluten fan 'e app op Android
+      const exitConfirmModal = document.getElementById('exitConfirmModal');
+      const exitStayBtn = document.getElementById('exitStayBtn');
+      const exitLeaveBtn = document.getElementById('exitLeaveBtn');
+      let allowAppExit = false;
+
+      function pushExitGuard() {
+        try {
+          if (!history.state || !history.state.plopGuard) {
+            history.pushState({ plopGuard: true }, '', location.href);
+          }
+        } catch (e) {}
+      }
+
+      pushExitGuard();
+
+      window.addEventListener('popstate', function () {
+        if (allowAppExit) return;
+        pushExitGuard();
+        if (exitConfirmModal && exitConfirmModal.classList.contains('hidden')) {
+          exitConfirmModal.classList.remove('hidden');
+        }
+      });
+
+      if (exitStayBtn) {
+        exitStayBtn.addEventListener('click', function () {
+          exitConfirmModal.classList.add('hidden');
+          pushExitGuard();
+        });
+      }
+
+      if (exitLeaveBtn) {
+        exitLeaveBtn.addEventListener('click', function () {
+          allowAppExit = true;
+          exitConfirmModal.classList.add('hidden');
+          history.back();
         });
       }
 
